@@ -92,6 +92,13 @@ def replace_with_symlink(active_path: Path, target: Path) -> None:
     active_path.symlink_to(target)
 
 
+def resolve_link_target(link: Path) -> Path:
+    target = link.readlink()
+    if target.is_absolute():
+        return target
+    return (link.parent / target).resolve()
+
+
 def switch_claude_profile(base_dir: Path, name: str) -> None:
     target = base_dir / f"settings.json.{name}"
     if not target.exists():
@@ -112,7 +119,7 @@ def create_claude_profile(base_dir: Path, name: str) -> None:
     link = base_dir / "settings.json"
     if not link.is_symlink():
         raise RuntimeError("No active Claude profile")
-    source = Path(link.readlink())
+    source = resolve_link_target(link)
     dest = base_dir / f"settings.json.{name}"
     shutil.copy2(source, dest)
 
@@ -122,8 +129,8 @@ def create_codex_profile(base_dir: Path, name: str) -> None:
     cfg_link = base_dir / "config.toml"
     if not (auth_link.is_symlink() and cfg_link.is_symlink()):
         raise RuntimeError("No active Codex profile")
-    auth_src = Path(auth_link.readlink())
-    cfg_src = Path(cfg_link.readlink())
+    auth_src = resolve_link_target(auth_link)
+    cfg_src = resolve_link_target(cfg_link)
     shutil.copy2(auth_src, base_dir / f"auth.json.{name}")
     shutil.copy2(cfg_src, base_dir / f"config.toml.{name}")
 
@@ -132,6 +139,8 @@ def inspect_claude_profile(base_dir: Path, name: str) -> dict:
     path = base_dir / f"settings.json.{name}"
     payload = json.loads(path.read_text())
     env = payload.get("env", {})
+    if not isinstance(env, dict):
+        return {}
     return mask_mapping(env)
 
 

@@ -9,7 +9,11 @@ SECRET_KEYWORDS = ("TOKEN", "KEY", "SECRET", "PASSWORD")
 def mask_value(value: str) -> str:
     if not value or len(value) <= 6:
         return "****"
-    return f"{value[:6]}****"
+    if value.startswith("sk-"):
+        second_dash = value.find("-", value.find("-") + 1)
+        if second_dash != -1:
+            return f"{value[: second_dash + 1]}****"
+    return f"{value[:4]}****"
 
 
 def mask_mapping(data: dict) -> dict:
@@ -88,6 +92,22 @@ def replace_with_symlink(active_path: Path, target: Path) -> None:
     active_path.symlink_to(target)
 
 
+def switch_claude_profile(base_dir: Path, name: str) -> None:
+    target = base_dir / f"settings.json.{name}"
+    if not target.exists():
+        raise FileNotFoundError(str(target))
+    replace_with_symlink(base_dir / "settings.json", target)
+
+
+def switch_codex_profile(base_dir: Path, name: str) -> None:
+    auth = base_dir / f"auth.json.{name}"
+    cfg = base_dir / f"config.toml.{name}"
+    if not auth.exists() or not cfg.exists():
+        raise FileNotFoundError("missing pair")
+    replace_with_symlink(base_dir / "auth.json", auth)
+    replace_with_symlink(base_dir / "config.toml", cfg)
+
+
 def create_claude_profile(base_dir: Path, name: str) -> None:
     link = base_dir / "settings.json"
     if not link.is_symlink():
@@ -127,5 +147,5 @@ def inspect_codex_profile(base_dir: Path, name: str) -> dict:
         config = tomli.loads(cfg_path.read_text())
     return {
         "auth": mask_mapping(auth),
-        "config": config,
+        "config": mask_mapping(config),
     }

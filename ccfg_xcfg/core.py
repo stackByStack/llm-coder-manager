@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import shutil
 
 
@@ -105,3 +106,26 @@ def create_codex_profile(base_dir: Path, name: str) -> None:
     cfg_src = Path(cfg_link.readlink())
     shutil.copy2(auth_src, base_dir / f"auth.json.{name}")
     shutil.copy2(cfg_src, base_dir / f"config.toml.{name}")
+
+
+def inspect_claude_profile(base_dir: Path, name: str) -> dict:
+    path = base_dir / f"settings.json.{name}"
+    payload = json.loads(path.read_text())
+    env = payload.get("env", {})
+    return mask_mapping(env)
+
+
+def inspect_codex_profile(base_dir: Path, name: str) -> dict:
+    auth_path = base_dir / f"auth.json.{name}"
+    cfg_path = base_dir / f"config.toml.{name}"
+    auth = json.loads(auth_path.read_text())
+    try:
+        import tomllib  # py3.11+
+        config = tomllib.loads(cfg_path.read_text())
+    except ModuleNotFoundError:
+        import tomli
+        config = tomli.loads(cfg_path.read_text())
+    return {
+        "auth": mask_mapping(auth),
+        "config": config,
+    }

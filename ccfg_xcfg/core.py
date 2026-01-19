@@ -63,3 +63,24 @@ def get_codex_active_name(base_dir: Path) -> str | None:
     auth_name = auth_target.split("auth.json.", 1)[1]
     cfg_name = cfg_target.split("config.toml.", 1)[1]
     return auth_name if auth_name == cfg_name else None
+
+
+def next_backup_path(path: Path) -> Path:
+    backup = path.with_suffix(path.suffix + ".bak")
+    if not backup.exists():
+        return backup
+    index = 1
+    while True:
+        candidate = Path(f"{backup}.{index}")
+        if not candidate.exists():
+            return candidate
+        index += 1
+
+
+def replace_with_symlink(active_path: Path, target: Path) -> None:
+    if active_path.exists() and not active_path.is_symlink():
+        backup = next_backup_path(active_path)
+        active_path.rename(backup)
+    if active_path.exists() or active_path.is_symlink():
+        active_path.unlink()
+    active_path.symlink_to(target)

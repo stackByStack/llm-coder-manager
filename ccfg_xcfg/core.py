@@ -1,4 +1,5 @@
 from pathlib import Path
+import shutil
 
 
 SECRET_KEYWORDS = ("TOKEN", "KEY", "SECRET", "PASSWORD")
@@ -84,3 +85,23 @@ def replace_with_symlink(active_path: Path, target: Path) -> None:
     if active_path.exists() or active_path.is_symlink():
         active_path.unlink()
     active_path.symlink_to(target)
+
+
+def create_claude_profile(base_dir: Path, name: str) -> None:
+    link = base_dir / "settings.json"
+    if not link.is_symlink():
+        raise RuntimeError("No active Claude profile")
+    source = Path(link.readlink())
+    dest = base_dir / f"settings.json.{name}"
+    shutil.copy2(source, dest)
+
+
+def create_codex_profile(base_dir: Path, name: str) -> None:
+    auth_link = base_dir / "auth.json"
+    cfg_link = base_dir / "config.toml"
+    if not (auth_link.is_symlink() and cfg_link.is_symlink()):
+        raise RuntimeError("No active Codex profile")
+    auth_src = Path(auth_link.readlink())
+    cfg_src = Path(cfg_link.readlink())
+    shutil.copy2(auth_src, base_dir / f"auth.json.{name}")
+    shutil.copy2(cfg_src, base_dir / f"config.toml.{name}")

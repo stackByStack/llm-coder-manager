@@ -1,0 +1,14 @@
+[project]
+name = "ccfg-xcfg"
+version = "0.1.0"
+description = "CLI switcher for Claude and Codex configs"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["tomli; python_version < '3.11'"]
+
+[project.scripts]
+ccfg = "ccfg_xcfg.ccfg_cli:main"
+xcfg = "ccfg_xcfg.xcfg_cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

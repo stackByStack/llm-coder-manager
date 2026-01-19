@@ -36,3 +36,30 @@ def get_claude_active_name(base_dir: Path) -> str | None:
     if "settings.json." not in target:
         return None
     return target.split("settings.json.", 1)[1]
+
+
+def discover_codex_profiles(base_dir: Path) -> dict[str, dict[str, bool]]:
+    profiles: dict[str, dict[str, bool]] = {}
+    for path in base_dir.glob("auth.json.*"):
+        name = path.name.split("auth.json.", 1)[1]
+        profiles.setdefault(name, {"auth": False, "config": False})
+        profiles[name]["auth"] = True
+    for path in base_dir.glob("config.toml.*"):
+        name = path.name.split("config.toml.", 1)[1]
+        profiles.setdefault(name, {"auth": False, "config": False})
+        profiles[name]["config"] = True
+    return profiles
+
+
+def get_codex_active_name(base_dir: Path) -> str | None:
+    auth_link = base_dir / "auth.json"
+    cfg_link = base_dir / "config.toml"
+    if not (auth_link.is_symlink() and cfg_link.is_symlink()):
+        return None
+    auth_target = Path(auth_link.readlink()).name
+    cfg_target = Path(cfg_link.readlink()).name
+    if "auth.json." not in auth_target or "config.toml." not in cfg_target:
+        return None
+    auth_name = auth_target.split("auth.json.", 1)[1]
+    cfg_name = cfg_target.split("config.toml.", 1)[1]
+    return auth_name if auth_name == cfg_name else None
